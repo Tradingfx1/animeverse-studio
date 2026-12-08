@@ -141,6 +141,89 @@
  document.getElementById('gridBtn').onclick=e=>{grid=!grid;e.currentTarget.textContent='▦ Grid: '+(grid?'On':'Off');paper.style.background=grid?'repeating-linear-gradient(0deg,transparent 0 39px,#ddd 40px),repeating-linear-gradient(90deg,transparent 0 39px,#ddd 40px)':'#fff';};
  document.getElementById('canvasRatio').onchange=e=>{paper.style.aspectRatio=e.target.value;};
  document.getElementById('addLayerBtn').onclick=()=>{layerCount++;const d=document.createElement('div');d.className='layer';d.innerHTML='<input type="checkbox" checked><span class="layer-name">Layer '+layerCount+'</span><button class="small-btn" title="Select layer">⋯</button>';d.onclick=()=>{document.querySelectorAll('.layer').forEach(x=>x.classList.remove('selected'));d.classList.add('selected')};document.getElementById('layersList').appendChild(d);toast('Layer added to layer list');};
+
+ function drawBuiltCharacter(){
+   saveHistory();
+   const skin=document.getElementById('builderSkin').value;
+   const hair=document.getElementById('builderHairColor').value;
+   const eyes=document.getElementById('builderEyeColor').value;
+   const outfit=document.getElementById('builderOutfit').value;
+   const hairStyle=document.getElementById('builderHair').value;
+   const eyeStyle=document.getElementById('builderEyes').value;
+   const expression=document.getElementById('builderExpression').value;
+   const cx=canvas.width/2, top=65;
+   ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
+   // Hair silhouette behind the face
+   ctx.fillStyle=hair;ctx.strokeStyle='#30243b';ctx.lineWidth=8;
+   ctx.beginPath();
+   if(hairStyle==='long'){
+     ctx.moveTo(cx-100,top+100);ctx.quadraticCurveTo(cx-155,top+235,cx-120,top+390);
+     ctx.lineTo(cx-55,top+315);ctx.lineTo(cx+65,top+315);ctx.lineTo(cx+120,top+390);
+     ctx.quadraticCurveTo(cx+155,top+230,cx+100,top+100);ctx.closePath();
+   } else if(hairStyle==='twin'){
+     ctx.ellipse(cx-130,top+190,45,120,-.18,0,Math.PI*2);
+     ctx.ellipse(cx+130,top+190,45,120,.18,0,Math.PI*2);
+     ctx.ellipse(cx,top+120,105,125,0,0,Math.PI*2);
+   } else if(hairStyle==='spiky'){
+     ctx.moveTo(cx-105,top+155);ctx.lineTo(cx-125,top+35);ctx.lineTo(cx-55,top+85);
+     ctx.lineTo(cx-20,top-5);ctx.lineTo(cx+22,top+72);ctx.lineTo(cx+85,top+12);
+     ctx.lineTo(cx+78,top+95);ctx.lineTo(cx+125,top+55);ctx.lineTo(cx+100,top+175);ctx.closePath();
+   } else {
+     ctx.ellipse(cx,top+125,108,125,0,0,Math.PI*2);
+   }
+   ctx.fill();ctx.stroke();
+   // Neck and upper body
+   ctx.fillStyle=skin;ctx.fillRect(cx-34,top+265,68,65);
+   ctx.fillStyle=outfit;ctx.strokeStyle='#30243b';ctx.lineWidth=8;
+   ctx.beginPath();ctx.moveTo(cx-35,top+305);ctx.quadraticCurveTo(cx-150,top+300,cx-175,top+440);
+   ctx.lineTo(cx+175,top+440);ctx.quadraticCurveTo(cx+150,top+300,cx+35,top+305);ctx.closePath();ctx.fill();ctx.stroke();
+   // Face
+   ctx.fillStyle=skin;ctx.strokeStyle='#392536';ctx.lineWidth=7;
+   ctx.beginPath();ctx.ellipse(cx,top+155,94,116,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+   // Fringe
+   ctx.fillStyle=hair;ctx.beginPath();
+   if(hairStyle==='spiky'){
+     ctx.moveTo(cx-95,top+125);ctx.lineTo(cx-78,top+20);ctx.lineTo(cx-25,top+78);
+     ctx.lineTo(cx+5,top+5);ctx.lineTo(cx+42,top+78);ctx.lineTo(cx+93,top+30);
+     ctx.lineTo(cx+90,top+135);ctx.quadraticCurveTo(cx,top+90,cx-95,top+125);
+   } else {
+     ctx.moveTo(cx-98,top+125);ctx.quadraticCurveTo(cx-80,top-5,cx+10,top+25);
+     ctx.quadraticCurveTo(cx+80,top-5,cx+98,top+125);ctx.quadraticCurveTo(cx+35,top+82,cx,top+125);
+     ctx.quadraticCurveTo(cx-45,top+82,cx-98,top+125);
+   }
+   ctx.fill();ctx.stroke();
+   // Eyes
+   const eyeY=top+165;
+   [-47,47].forEach(dx=>{
+     ctx.fillStyle='#fff';ctx.strokeStyle='#392536';ctx.lineWidth=5;ctx.beginPath();
+     if(eyeStyle==='sharp'){
+       ctx.moveTo(cx+dx-27,eyeY);ctx.lineTo(cx+dx+27,eyeY-8);ctx.lineTo(cx+dx+20,eyeY+24);
+       ctx.quadraticCurveTo(cx+dx,eyeY+37,cx+dx-22,eyeY+22);ctx.closePath();
+     } else ctx.ellipse(cx+dx,eyeY,eyeStyle==='large'?24:20,eyeStyle==='large'?32:23,0,0,Math.PI*2);
+     ctx.fill();ctx.stroke();
+     ctx.fillStyle=eyes;ctx.beginPath();ctx.ellipse(cx+dx,eyeY+7,12,18,0,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle='#211a2c';ctx.beginPath();ctx.ellipse(cx+dx,eyeY+9,6,12,0,0,Math.PI*2);ctx.fill();
+     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+dx-4,eyeY,4,0,Math.PI*2);ctx.fill();
+   });
+   // Nose and expression
+   ctx.strokeStyle='#a66f70';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx,top+198);ctx.lineTo(cx-4,top+211);ctx.stroke();
+   ctx.strokeStyle='#8e4d62';ctx.lineWidth=5;ctx.beginPath();
+   if(expression==='serious'){ctx.moveTo(cx-20,top+239);ctx.lineTo(cx+20,top+239);}
+   else if(expression==='surprised'){ctx.ellipse(cx,top+235,9,13,0,0,Math.PI*2);}
+   else ctx.arc(cx,top+225,expression==='happy'?28:20,.15,Math.PI-.15);
+   ctx.stroke();
+   if(expression==='happy'){ctx.strokeStyle='#d88791';ctx.lineWidth=8;ctx.beginPath();ctx.arc(cx-58,top+205,13,.2,2.8);ctx.arc(cx+58,top+205,13,.2,2.8);ctx.stroke();}
+   ctx.restore();storeCurrent();updateUI();drawOnion();toast('Character created on canvas!');
+ }
+ document.getElementById('buildCharacterBtn').addEventListener('click',drawBuiltCharacter);
+ document.getElementById('randomCharacterBtn').addEventListener('click',()=>{
+   ['builderHair','builderEyes','builderExpression'].forEach(id=>{
+     const el=document.getElementById(id);el.selectedIndex=Math.floor(Math.random()*el.options.length);
+   });
+   const randomColor=()=> '#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
+   ['builderSkin','builderHairColor','builderEyeColor','builderOutfit'].forEach(id=>document.getElementById(id).value=randomColor());
+   toast('Random character look selected');
+ });
  function exportCurrent(){storeCurrent();const a=document.createElement('a');a.download='animeverse-frame-'+(current+1)+'.png';a.href=canvas.toDataURL('image/png');a.click();}
  document.getElementById('exportBtn').onclick=exportCurrent;document.getElementById('downloadFramesBtn').onclick=exportCurrent;
  document.getElementById('newProjectBtn').onclick=()=>{if(confirm('Start a new project? Unsaved work in this tab will be cleared.')){frames=[blankFrame()];loadFrame(0);document.getElementById('characterName').value='';document.getElementById('characterNotes').value='';document.getElementById('projectStatus').textContent='Untitled project';toast('New project created');}};
