@@ -29,6 +29,7 @@
       <button class="tool" data-tool="rectangle">□ Rectangle</button>
       <button class="tool" data-tool="ellipse">◯ Ellipse</button>
       <button class="tool" data-tool="fill">▧ Fill</button>
+      <button class="tool" data-tool="eyedropper">◉ Eyedropper</button>
       <div class="eyebrow" style="margin-top:20px">ACTIONS</div>
       <button class="tool" id="undoBtn">↶ Undo</button>
       <button class="tool" id="redoBtn">↷ Redo</button>
@@ -64,7 +65,10 @@
 
     <div class="side-section">
       <div class="eyebrow">CHARACTER BUILDER</div>
-      <p class="empty-note">Choose a look, then place your character on the drawing canvas. You can edit the result with any drawing tool.</p>
+      <p class="empty-note">Choose a visual style and character design. The builder creates editable artwork on your canvas.</p>
+      <label class="field">Art style
+        <select id="builderArtStyle"><option value="anime">Full-colour anime</option><option value="manga">Black-and-white manga</option></select>
+      </label>
       <label class="field">Hair style
         <select id="builderHair"><option value="long">Long</option><option value="short">Short</option><option value="spiky">Spiky</option><option value="twin">Twin tails</option></select>
       </label>
@@ -74,12 +78,41 @@
       <label class="field">Expression
         <select id="builderExpression"><option value="smile">Smile</option><option value="happy">Happy</option><option value="serious">Serious</option><option value="surprised">Surprised</option></select>
       </label>
+      <label class="field">Body type
+        <select id="builderBody"><option value="average">Average</option><option value="slim">Slim</option><option value="muscular">Muscular</option><option value="chibi">Chibi</option></select>
+      </label>
+      <label class="field">Clothing style
+        <select id="builderClothes"><option value="casual">Casual</option><option value="school">School uniform</option><option value="fantasy">Fantasy</option><option value="warrior">Warrior</option></select>
+      </label>
+      <label class="field">Pose
+        <select id="builderPose"><option value="standing">Standing</option><option value="sitting">Sitting</option><option value="fighting">Fighting</option><option value="running">Running</option></select>
+      </label>
+      <label class="field">Accessory
+        <select id="builderAccessory"><option value="none">None</option><option value="glasses">Glasses</option><option value="hat">Hat</option><option value="earrings">Earrings</option><option value="sword">Sword</option></select>
+      </label>
       <label class="field">Skin tone <input type="color" id="builderSkin" value="#f2c6a5"></label>
       <label class="field">Hair colour <input type="color" id="builderHairColor" value="#30213f"></label>
       <label class="field">Eye colour <input type="color" id="builderEyeColor" value="#55a6e8"></label>
       <label class="field">Outfit colour <input type="color" id="builderOutfit" value="#8b70dc"></label>
       <button class="btn primary" id="buildCharacterBtn" style="width:100%;margin-top:8px">✦ Create on canvas</button>
       <button class="tool" id="randomCharacterBtn" style="width:100%;margin-top:7px">⟳ Randomize look</button>
+    </div>
+
+    <div class="side-section" id="importEditorPanel">
+      <div class="eyebrow">IMPORT & EDIT CHARACTER</div>
+      <p class="empty-note">Bring in an image, place it on the canvas, then edit details by painting over selected areas. Use the eyedropper to sample colours from the original artwork.</p>
+      <input id="characterImageFile" type="file" accept="image/*" style="display:none">
+      <button class="btn primary" id="chooseCharacterImage" style="width:100%">⇧ Import image from device</button>
+      <label class="field" style="display:block;margin-top:10px">Find a character online
+        <input id="onlineCharacterSearch" placeholder="e.g. Gojo anime reference" style="width:100%;margin-top:6px;background:#202033;color:white;border:1px solid #33334a;border-radius:7px;padding:8px">
+      </label>
+      <button class="tool" id="searchCharacterOnline" style="width:100%">⌕ Search images online</button>
+      <label class="field">Image scale <input type="range" id="importScale" min="20" max="120" value="75" style="width:105px"></label>
+      <button class="btn" id="placeCharacterImage" style="width:100%" disabled>＋ Place image on canvas</button>
+      <div id="importImageStatus" class="empty-note" style="margin-top:8px">No image imported yet.</div>
+      <div class="eyebrow" style="margin-top:16px">MATCH THE ORIGINAL DESIGN</div>
+      <p class="empty-note">Choose the brush or eraser, sample a matching colour with Eyedropper, and carefully edit eyes, hair, clothing or accessories. Work on a duplicate frame to keep the original safe.</p>
+      <button class="tool" id="duplicateBeforeEdit" style="width:100%">▣ Duplicate frame before editing</button>
     </div>
 
     <div class="side-section">
@@ -123,7 +156,7 @@
  function point(e){const r=canvas.getBoundingClientRect();return {x:(e.clientX-r.left)*canvas.width/r.width,y:(e.clientY-r.top)*canvas.height/r.height}}
  function drawOnion(){octx.clearRect(0,0,overlay.width,overlay.height);if(!onion||current===0||!frames[current-1].data)return;const im=new Image();im.onload=()=>{octx.globalAlpha=.18;octx.drawImage(im,0,0);octx.globalAlpha=1;};im.src=frames[current-1].data;}
  function setupStroke(){ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=size;ctx.strokeStyle=tool==='eraser'?'#ffffff':color;ctx.globalCompositeOperation=tool==='eraser'?'destination-out':'source-over';}
- function pointerDown(e){if(playing)return;const p=point(e);if(tool==='fill'){saveHistory();ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);storeCurrent();updateUI();return;}drawing=true;start=p;last=p;saveHistory();canvas.setPointerCapture(e.pointerId);setupStroke();if(['pencil','brush','eraser'].includes(tool)){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+.1,p.y+.1);ctx.stroke();}}
+ function pointerDown(e){if(playing)return;const p=point(e);if(tool==='eyedropper'){const px=ctx.getImageData(Math.max(0,Math.min(canvas.width-1,Math.floor(p.x))),Math.max(0,Math.min(canvas.height-1,Math.floor(p.y))),1,1).data;color='#'+[px[0],px[1],px[2]].map(v=>v.toString(16).padStart(2,'0')).join('');document.getElementById('colorPicker').value=color;tool='brush';document.querySelectorAll('[data-tool]').forEach(x=>x.classList.toggle('active',x.dataset.tool==='brush'));toast('Sampled colour '+color+' — choose a drawing tool to continue');return;}if(tool==='fill'){saveHistory();ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);storeCurrent();updateUI();return;}drawing=true;start=p;last=p;saveHistory();canvas.setPointerCapture(e.pointerId);setupStroke();if(['pencil','brush','eraser'].includes(tool)){ctx.beginPath();ctx.moveTo(p.x,p.y);ctx.lineTo(p.x+.1,p.y+.1);ctx.stroke();}}
  function pointerMove(e){const p=point(e);document.getElementById('coords').textContent=Math.round(p.x)+', '+Math.round(p.y);if(!drawing)return;if(['pencil','brush','eraser'].includes(tool)){setupStroke();ctx.beginPath();ctx.moveTo(last.x,last.y);ctx.lineTo(p.x,p.y);ctx.stroke();last=p;}else{redrawPreview(p);}}
  function redrawPreview(p){octx.clearRect(0,0,overlay.width,overlay.height);drawOnion();octx.save();octx.strokeStyle=color;octx.lineWidth=size;octx.lineCap='round';octx.setLineDash([5,4]);octx.beginPath();if(tool==='line'){octx.moveTo(start.x,start.y);octx.lineTo(p.x,p.y);}if(tool==='rectangle')octx.rect(start.x,start.y,p.x-start.x,p.y-start.y);if(tool==='ellipse'){octx.ellipse((start.x+p.x)/2,(start.y+p.y)/2,Math.abs(p.x-start.x)/2,Math.abs(p.y-start.y)/2,0,0,Math.PI*2);}octx.stroke();octx.restore();}
  function pointerUp(e){if(!drawing)return;drawing=false;const p=point(e);if(['line','rectangle','ellipse'].includes(tool)){ctx.globalCompositeOperation='source-over';ctx.strokeStyle=color;ctx.lineWidth=size;ctx.lineCap='round';ctx.beginPath();if(tool==='line'){ctx.moveTo(start.x,start.y);ctx.lineTo(p.x,p.y);}if(tool==='rectangle')ctx.rect(start.x,start.y,p.x-start.x,p.y-start.y);if(tool==='ellipse')ctx.ellipse((start.x+p.x)/2,(start.y+p.y)/2,Math.abs(p.x-start.x)/2,Math.abs(p.y-start.y)/2,0,0,Math.PI*2);ctx.stroke();}ctx.globalCompositeOperation='source-over';octx.clearRect(0,0,overlay.width,overlay.height);storeCurrent();updateUI();drawOnion();}
@@ -132,6 +165,30 @@
  document.getElementById('colorPicker').oninput=e=>color=e.target.value;
  document.getElementById('brushSize').oninput=e=>{size=+e.target.value;document.getElementById('sizeValue').textContent=size;};
  document.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{color=b.dataset.color;document.getElementById('colorPicker').value=color;});
+ // Imported artwork: local image import, online image search, placement and colour sampling.
+ let importedCharacterImage=null;
+ const imageInput=document.getElementById('characterImageFile');
+ const imageStatus=document.getElementById('importImageStatus');
+ document.getElementById('chooseCharacterImage').onclick=()=>imageInput.click();
+ imageInput.addEventListener('change',()=>{
+   const file=imageInput.files&&imageInput.files[0]; if(!file)return;
+   if(!file.type.startsWith('image/')){toast('Please choose an image file');return;}
+   const reader=new FileReader();
+   reader.onload=()=>{const im=new Image();im.onload=()=>{importedCharacterImage=im;document.getElementById('placeCharacterImage').disabled=false;imageStatus.textContent='Ready: '+file.name+' ('+im.width+' × '+im.height+')';toast('Character image imported. Place it on the canvas when ready.');};im.onerror=()=>toast('Could not open that image');im.src=reader.result;};
+   reader.readAsDataURL(file);
+ });
+ document.getElementById('searchCharacterOnline').onclick=()=>{const q=document.getElementById('onlineCharacterSearch').value.trim();if(!q){toast('Enter a character name or image description first');return;}window.open('https://www.google.com/search?tbm=isch&q='+encodeURIComponent(q+' anime character reference'),'_blank','noopener');};
+ document.getElementById('placeCharacterImage').onclick=()=>{
+   if(!importedCharacterImage)return;
+   saveHistory();
+   const factor=(+document.getElementById('importScale').value||75)/100;
+   const fit=Math.min(canvas.width*.82/importedCharacterImage.width,canvas.height*.82/importedCharacterImage.height)*factor;
+   const w=importedCharacterImage.width*fit,h=importedCharacterImage.height*fit;
+   ctx.save();ctx.globalCompositeOperation='source-over';ctx.drawImage(importedCharacterImage,(canvas.width-w)/2,(canvas.height-h)/2,w,h);ctx.restore();
+   storeCurrent();updateUI();drawOnion();toast('Imported image placed. Use Eyedropper to sample its colours, then brush to edit features.');
+ };
+ document.getElementById('duplicateBeforeEdit').onclick=()=>{storeCurrent();frames.splice(current+1,0,{data:frames[current].data});loadFrame(current+1);toast('A duplicate frame is ready for safe editing.');};
+
  document.getElementById('undoBtn').onclick=()=>{if(!undoStack.length)return;redoStack.push(snapshot());restore(undoStack.pop());updateUI();};
  document.getElementById('redoBtn').onclick=()=>{if(!redoStack.length)return;undoStack.push(snapshot());restore(redoStack.pop());updateUI();};
  document.getElementById('clearBtn').onclick=()=>{saveHistory();ctx.clearRect(0,0,canvas.width,canvas.height);storeCurrent();updateUI();toast('Frame cleared');};
@@ -144,80 +201,126 @@
 
  function drawBuiltCharacter(){
    saveHistory();
-   const skin=document.getElementById('builderSkin').value;
-   const hair=document.getElementById('builderHairColor').value;
-   const eyes=document.getElementById('builderEyeColor').value;
-   const outfit=document.getElementById('builderOutfit').value;
-   const hairStyle=document.getElementById('builderHair').value;
-   const eyeStyle=document.getElementById('builderEyes').value;
-   const expression=document.getElementById('builderExpression').value;
-   const cx=canvas.width/2, top=65;
+   const get=id=>document.getElementById(id).value;
+   const artStyle=get('builderArtStyle')||'anime';
+   const toGray=hex=>{const n=parseInt(hex.slice(1),16),r=(n>>16)&255,g=(n>>8)&255,b=n&255,v=Math.round(.299*r+.587*g+.114*b);return '#'+[v,v,v].map(x=>x.toString(16).padStart(2,'0')).join('');};
+   const skin0=get('builderSkin'),hair0=get('builderHairColor'),eyes0=get('builderEyeColor'),outfit0=get('builderOutfit');
+   const skin=artStyle==='manga'?'#eeeeee':skin0,hair=artStyle==='manga'?toGray(hair0):hair0,eyes=artStyle==='manga'?'#555555':eyes0,outfit=artStyle==='manga'?toGray(outfit0):outfit0;
+   const hairStyle=get('builderHair'),eyeStyle=get('builderEyes'),expression=get('builderExpression');
+   const body=get('builderBody'),clothes=get('builderClothes'),pose=get('builderPose'),accessory=get('builderAccessory');
+   const cx=canvas.width/2, top=35, chibi=body==='chibi';
+   const headScale=chibi?1.18:1, headY=top+(chibi?25:75);
+   const line=artStyle==='manga'?'#171717':'#30243b', stroke=artStyle==='manga'?(chibi?9:10):(chibi?6:7);
+   const shadeColor=(hex,amount)=>{const n=parseInt(hex.slice(1),16),r=Math.max(0,Math.min(255,((n>>16)&255)+amount)),g=Math.max(0,Math.min(255,((n>>8)&255)+amount)),b=Math.max(0,Math.min(255,(n&255)+amount));return '#'+[r,g,b].map(x=>Math.round(x).toString(16).padStart(2,'0')).join('');};
    ctx.save();ctx.globalCompositeOperation='source-over';ctx.lineCap='round';ctx.lineJoin='round';
-   // Hair silhouette behind the face
-   ctx.fillStyle=hair;ctx.strokeStyle='#30243b';ctx.lineWidth=8;
-   ctx.beginPath();
-   if(hairStyle==='long'){
-     ctx.moveTo(cx-100,top+100);ctx.quadraticCurveTo(cx-155,top+235,cx-120,top+390);
-     ctx.lineTo(cx-55,top+315);ctx.lineTo(cx+65,top+315);ctx.lineTo(cx+120,top+390);
-     ctx.quadraticCurveTo(cx+155,top+230,cx+100,top+100);ctx.closePath();
-   } else if(hairStyle==='twin'){
-     ctx.ellipse(cx-130,top+190,45,120,-.18,0,Math.PI*2);
-     ctx.ellipse(cx+130,top+190,45,120,.18,0,Math.PI*2);
-     ctx.ellipse(cx,top+120,105,125,0,0,Math.PI*2);
-   } else if(hairStyle==='spiky'){
-     ctx.moveTo(cx-105,top+155);ctx.lineTo(cx-125,top+35);ctx.lineTo(cx-55,top+85);
-     ctx.lineTo(cx-20,top-5);ctx.lineTo(cx+22,top+72);ctx.lineTo(cx+85,top+12);
-     ctx.lineTo(cx+78,top+95);ctx.lineTo(cx+125,top+55);ctx.lineTo(cx+100,top+175);ctx.closePath();
+   // Legs and pose-specific limb placement
+   const hipY=top+420, legColor=clothes==='warrior'?'#34334a':outfit;
+   ctx.strokeStyle=line;ctx.lineWidth=body==='muscular'?42:(body==='slim'?24:32);
+   if(pose==='sitting'){
+     ctx.beginPath();ctx.moveTo(cx-28,hipY);ctx.lineTo(cx-125,hipY+75);ctx.lineTo(cx-195,hipY+75);ctx.moveTo(cx+28,hipY);ctx.lineTo(cx+115,hipY+75);ctx.lineTo(cx+190,hipY+75);ctx.stroke();
+   } else if(pose==='running'){
+     ctx.beginPath();ctx.moveTo(cx-25,hipY);ctx.lineTo(cx-120,hipY+95);ctx.lineTo(cx-205,hipY+115);ctx.moveTo(cx+25,hipY);ctx.lineTo(cx+115,hipY+75);ctx.lineTo(cx+185,hipY+5);ctx.stroke();
+   } else if(pose==='fighting'){
+     ctx.beginPath();ctx.moveTo(cx-25,hipY);ctx.lineTo(cx-125,hipY+100);ctx.lineTo(cx-205,hipY+100);ctx.moveTo(cx+25,hipY);ctx.lineTo(cx+130,hipY+90);ctx.lineTo(cx+205,hipY+90);ctx.stroke();
    } else {
-     ctx.ellipse(cx,top+125,108,125,0,0,Math.PI*2);
+     ctx.beginPath();ctx.moveTo(cx-28,hipY);ctx.lineTo(cx-48,top+635);ctx.moveTo(cx+28,hipY);ctx.lineTo(cx+48,top+635);ctx.stroke();
    }
+   // Shoes
+   ctx.strokeStyle=line;ctx.lineWidth=body==='chibi'?22:28;ctx.beginPath();
+   if(pose==='sitting'){ctx.moveTo(cx-210,hipY+75);ctx.lineTo(cx-160,hipY+75);ctx.moveTo(cx+160,hipY+75);ctx.lineTo(cx+210,hipY+75);}
+   else if(pose==='running'){ctx.moveTo(cx-220,top+550);ctx.lineTo(cx-175,top+550);ctx.moveTo(cx+160,top+445);ctx.lineTo(cx+210,top+445);}
+   else {ctx.moveTo(cx-70,top+635);ctx.lineTo(cx-25,top+635);ctx.moveTo(cx+25,top+635);ctx.lineTo(cx+70,top+635);}
+   ctx.stroke();
+   // Arms behind torso
+   const armWidth=body==='muscular'?38:(body==='slim'?22:29);
+   ctx.strokeStyle=skin;ctx.lineWidth=armWidth;
+   ctx.beginPath();
+   if(pose==='fighting'){
+     ctx.moveTo(cx-65,top+330);ctx.lineTo(cx-165,top+250);ctx.lineTo(cx-205,top+190);
+     ctx.moveTo(cx+65,top+330);ctx.lineTo(cx+155,top+260);ctx.lineTo(cx+205,top+195);
+   } else if(pose==='running'){
+     ctx.moveTo(cx-65,top+330);ctx.lineTo(cx-145,top+260);ctx.lineTo(cx-190,top+315);
+     ctx.moveTo(cx+65,top+330);ctx.lineTo(cx+145,top+260);ctx.lineTo(cx+190,top+315);
+   } else if(pose==='sitting'){
+     ctx.moveTo(cx-65,top+330);ctx.lineTo(cx-130,top+405);ctx.lineTo(cx-170,top+420);
+     ctx.moveTo(cx+65,top+330);ctx.lineTo(cx+130,top+405);ctx.lineTo(cx+170,top+420);
+   } else {
+     ctx.moveTo(cx-65,top+330);ctx.lineTo(cx-105,top+445);ctx.moveTo(cx+65,top+330);ctx.lineTo(cx+105,top+445);
+   }
+   ctx.stroke();
+   // Hair silhouette behind head
+   ctx.fillStyle=hair;ctx.strokeStyle=line;ctx.lineWidth=stroke;ctx.beginPath();
+   if(hairStyle==='long'){
+     ctx.moveTo(cx-100,headY+75);ctx.quadraticCurveTo(cx-155,headY+210,cx-120,headY+355);ctx.lineTo(cx-55,headY+285);ctx.lineTo(cx+65,headY+285);ctx.lineTo(cx+120,headY+355);ctx.quadraticCurveTo(cx+155,headY+210,cx+100,headY+75);ctx.closePath();
+   } else if(hairStyle==='twin'){
+     ctx.ellipse(cx-130,headY+160,42,112,-.18,0,Math.PI*2);ctx.ellipse(cx+130,headY+160,42,112,.18,0,Math.PI*2);ctx.ellipse(cx,headY+85,105,120,0,0,Math.PI*2);
+   } else if(hairStyle==='spiky'){
+     ctx.moveTo(cx-105,headY+115);ctx.lineTo(cx-125,headY-5);ctx.lineTo(cx-55,headY+45);ctx.lineTo(cx-20,headY-45);ctx.lineTo(cx+22,headY+32);ctx.lineTo(cx+85,headY-28);ctx.lineTo(cx+78,headY+55);ctx.lineTo(cx+125,headY+15);ctx.lineTo(cx+100,headY+135);ctx.closePath();
+   } else {ctx.ellipse(cx,headY+85,108,125,0,0,Math.PI*2);}
    ctx.fill();ctx.stroke();
-   // Neck and upper body
-   ctx.fillStyle=skin;ctx.fillRect(cx-34,top+265,68,65);
-   ctx.fillStyle=outfit;ctx.strokeStyle='#30243b';ctx.lineWidth=8;
-   ctx.beginPath();ctx.moveTo(cx-35,top+305);ctx.quadraticCurveTo(cx-150,top+300,cx-175,top+440);
-   ctx.lineTo(cx+175,top+440);ctx.quadraticCurveTo(cx+150,top+300,cx+35,top+305);ctx.closePath();ctx.fill();ctx.stroke();
+   // Layered hair strands add shape and highlights to the silhouette.
+   ctx.save();ctx.lineCap='round';ctx.lineWidth=artStyle==='manga'?3:5;ctx.strokeStyle=artStyle==='manga'?'#555':shadeColor(hair,38);
+   for(let strand=-2;strand<=2;strand++){ctx.beginPath();ctx.moveTo(cx+strand*23,headY+18);ctx.quadraticCurveTo(cx+strand*34,headY+62,cx+strand*28,headY+105);ctx.stroke();}
+   if(artStyle==='manga'){ctx.strokeStyle='#555';ctx.lineWidth=2;for(let h=0;h<7;h++){ctx.beginPath();ctx.moveTo(cx-95+h*9,headY+34);ctx.lineTo(cx-70+h*9,headY+65);ctx.stroke();}}
+   ctx.restore();
+   // Neck and torso
+   ctx.fillStyle=skin;ctx.fillRect(cx-31,top+260,62,65);
+   const torsoW=body==='slim'?90:(body==='muscular'?155:(body==='chibi'?130:120));
+   ctx.fillStyle=outfit;ctx.strokeStyle=line;ctx.lineWidth=8;ctx.beginPath();
+   ctx.moveTo(cx-torsoW/2,top+305);ctx.quadraticCurveTo(cx-torsoW/2-45,top+330,cx-torsoW/2-55,top+455);
+   ctx.lineTo(cx+torsoW/2+55,top+455);ctx.quadraticCurveTo(cx+torsoW/2+45,top+330,cx+torsoW/2,top+305);ctx.closePath();ctx.fill();ctx.stroke();
+   // Clothing details
+   ctx.strokeStyle='#f4e9ff';ctx.lineWidth=7;
+   if(clothes==='school'){
+     ctx.beginPath();ctx.moveTo(cx-35,top+315);ctx.lineTo(cx,top+370);ctx.lineTo(cx+35,top+315);ctx.stroke();
+     ctx.fillStyle='#d94f73';ctx.beginPath();ctx.moveTo(cx,top+350);ctx.lineTo(cx-18,top+385);ctx.lineTo(cx,top+410);ctx.lineTo(cx+18,top+385);ctx.closePath();ctx.fill();
+     ctx.strokeStyle='#f7f0ff';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx-55,top+435);ctx.lineTo(cx+55,top+435);ctx.stroke();
+   } else if(clothes==='fantasy'){
+     ctx.strokeStyle='#f4d27b';ctx.lineWidth=8;ctx.beginPath();ctx.moveTo(cx-48,top+325);ctx.lineTo(cx+48,top+430);ctx.moveTo(cx+48,top+325);ctx.lineTo(cx-48,top+430);ctx.stroke();
+     ctx.fillStyle='#f4d27b';ctx.beginPath();ctx.arc(cx,top+375,12,0,Math.PI*2);ctx.fill();
+   } else if(clothes==='warrior'){
+     ctx.fillStyle='#77758e';ctx.beginPath();ctx.moveTo(cx-85,top+320);ctx.lineTo(cx-145,top+355);ctx.lineTo(cx-110,top+430);ctx.lineTo(cx-55,top+405);ctx.closePath();ctx.fill();
+     ctx.beginPath();ctx.moveTo(cx+85,top+320);ctx.lineTo(cx+145,top+355);ctx.lineTo(cx+110,top+430);ctx.lineTo(cx+55,top+405);ctx.closePath();ctx.fill();
+     ctx.strokeStyle='#e4c16c';ctx.lineWidth=9;ctx.beginPath();ctx.moveTo(cx-70,top+445);ctx.lineTo(cx+70,top+445);ctx.stroke();
+   } else {
+     ctx.strokeStyle='#ffffff99';ctx.lineWidth=5;ctx.beginPath();ctx.moveTo(cx,top+320);ctx.lineTo(cx,top+435);ctx.stroke();
+   }
    // Face
-   ctx.fillStyle=skin;ctx.strokeStyle='#392536';ctx.lineWidth=7;
-   ctx.beginPath();ctx.ellipse(cx,top+155,94,116,0,0,Math.PI*2);ctx.fill();ctx.stroke();
+   const faceGrad=ctx.createLinearGradient(cx-75,headY+35,cx+85,headY+230);faceGrad.addColorStop(0,artStyle==='manga'?'#fff':skin);faceGrad.addColorStop(1,artStyle==='manga'?'#c9c9c9':shadeColor(skin,-18));ctx.fillStyle=faceGrad;ctx.strokeStyle=line;ctx.lineWidth=artStyle==='manga'?9:6;ctx.beginPath();ctx.ellipse(cx,headY+115,94*headScale,116*headScale,0,0,Math.PI*2);ctx.fill();ctx.stroke();
    // Fringe
    ctx.fillStyle=hair;ctx.beginPath();
    if(hairStyle==='spiky'){
-     ctx.moveTo(cx-95,top+125);ctx.lineTo(cx-78,top+20);ctx.lineTo(cx-25,top+78);
-     ctx.lineTo(cx+5,top+5);ctx.lineTo(cx+42,top+78);ctx.lineTo(cx+93,top+30);
-     ctx.lineTo(cx+90,top+135);ctx.quadraticCurveTo(cx,top+90,cx-95,top+125);
+     ctx.moveTo(cx-95,headY+85);ctx.lineTo(cx-78,headY-20);ctx.lineTo(cx-25,headY+38);ctx.lineTo(cx+5,headY-35);ctx.lineTo(cx+42,headY+38);ctx.lineTo(cx+93,headY-10);ctx.lineTo(cx+90,headY+95);ctx.quadraticCurveTo(cx,headY+55,cx-95,headY+85);
    } else {
-     ctx.moveTo(cx-98,top+125);ctx.quadraticCurveTo(cx-80,top-5,cx+10,top+25);
-     ctx.quadraticCurveTo(cx+80,top-5,cx+98,top+125);ctx.quadraticCurveTo(cx+35,top+82,cx,top+125);
-     ctx.quadraticCurveTo(cx-45,top+82,cx-98,top+125);
+     ctx.moveTo(cx-98,headY+85);ctx.quadraticCurveTo(cx-80,headY-45,cx+10,headY-15);ctx.quadraticCurveTo(cx+80,headY-45,cx+98,headY+85);ctx.quadraticCurveTo(cx+35,headY+42,cx,headY+85);ctx.quadraticCurveTo(cx-45,headY+42,cx-98,headY+85);
    }
    ctx.fill();ctx.stroke();
    // Eyes
-   const eyeY=top+165;
-   [-47,47].forEach(dx=>{
-     ctx.fillStyle='#fff';ctx.strokeStyle='#392536';ctx.lineWidth=5;ctx.beginPath();
-     if(eyeStyle==='sharp'){
-       ctx.moveTo(cx+dx-27,eyeY);ctx.lineTo(cx+dx+27,eyeY-8);ctx.lineTo(cx+dx+20,eyeY+24);
-       ctx.quadraticCurveTo(cx+dx,eyeY+37,cx+dx-22,eyeY+22);ctx.closePath();
-     } else ctx.ellipse(cx+dx,eyeY,eyeStyle==='large'?24:20,eyeStyle==='large'?32:23,0,0,Math.PI*2);
-     ctx.fill();ctx.stroke();
-     ctx.fillStyle=eyes;ctx.beginPath();ctx.ellipse(cx+dx,eyeY+7,12,18,0,0,Math.PI*2);ctx.fill();
-     ctx.fillStyle='#211a2c';ctx.beginPath();ctx.ellipse(cx+dx,eyeY+9,6,12,0,0,Math.PI*2);ctx.fill();
-     ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+dx-4,eyeY,4,0,Math.PI*2);ctx.fill();
-   });
-   // Nose and expression
-   ctx.strokeStyle='#a66f70';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx,top+198);ctx.lineTo(cx-4,top+211);ctx.stroke();
-   ctx.strokeStyle='#8e4d62';ctx.lineWidth=5;ctx.beginPath();
-   if(expression==='serious'){ctx.moveTo(cx-20,top+239);ctx.lineTo(cx+20,top+239);}
-   else if(expression==='surprised'){ctx.ellipse(cx,top+235,9,13,0,0,Math.PI*2);}
-   else ctx.arc(cx,top+225,expression==='happy'?28:20,.15,Math.PI-.15);
-   ctx.stroke();
-   if(expression==='happy'){ctx.strokeStyle='#d88791';ctx.lineWidth=8;ctx.beginPath();ctx.arc(cx-58,top+205,13,.2,2.8);ctx.arc(cx+58,top+205,13,.2,2.8);ctx.stroke();}
-   ctx.restore();storeCurrent();updateUI();drawOnion();toast('Character created on canvas!');
+   const eyeY=headY+125;
+   [-47,47].forEach(dx=>{ctx.fillStyle='#fff';ctx.strokeStyle=line;ctx.lineWidth=artStyle==='manga'?7:4;ctx.beginPath();if(eyeStyle==='sharp'){ctx.moveTo(cx+dx-27,eyeY);ctx.lineTo(cx+dx+27,eyeY-8);ctx.lineTo(cx+dx+20,eyeY+24);ctx.quadraticCurveTo(cx+dx,eyeY+37,cx+dx-22,eyeY+22);ctx.closePath();}else ctx.ellipse(cx+dx,eyeY,eyeStyle==='large'?24:20,eyeStyle==='large'?32:23,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillStyle=eyes;ctx.beginPath();ctx.ellipse(cx+dx,eyeY+7,12,18,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#17151d';ctx.beginPath();ctx.ellipse(cx+dx,eyeY+9,6,12,0,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.beginPath();ctx.arc(cx+dx-4,eyeY,5,0,Math.PI*2);ctx.arc(cx+dx+5,eyeY+12,2,0,Math.PI*2);ctx.fill();ctx.strokeStyle=line;ctx.lineWidth=artStyle==='manga'?6:3;ctx.beginPath();ctx.moveTo(cx+dx-25,eyeY-8);ctx.quadraticCurveTo(cx+dx,eyeY-22,cx+dx+25,eyeY-7);ctx.stroke();});
+   if(artStyle==='anime'){ctx.fillStyle='#ffffff55';ctx.beginPath();ctx.ellipse(cx-55,headY+155,23,8,-.2,0,Math.PI*2);ctx.ellipse(cx+55,headY+155,23,8,.2,0,Math.PI*2);ctx.fill();}
+   else {ctx.strokeStyle='#222';ctx.lineWidth=2;for(let k=0;k<5;k++){ctx.beginPath();ctx.moveTo(cx-76+k*8,headY+150);ctx.lineTo(cx-68+k*8,headY+168);ctx.moveTo(cx+40+k*8,headY+150);ctx.lineTo(cx+48+k*8,headY+168);ctx.stroke();}}
+   ctx.strokeStyle='#a66f70';ctx.lineWidth=4;ctx.beginPath();ctx.moveTo(cx,headY+158);ctx.lineTo(cx-4,headY+171);ctx.stroke();ctx.strokeStyle='#8e4d62';ctx.lineWidth=5;ctx.beginPath();
+   if(expression==='serious'){ctx.moveTo(cx-20,headY+199);ctx.lineTo(cx+20,headY+199);}else if(expression==='surprised'){ctx.ellipse(cx,headY+195,9,13,0,0,Math.PI*2);}else ctx.arc(cx,headY+185,expression==='happy'?28:20,.15,Math.PI-.15);ctx.stroke();
+   if(expression==='happy'){ctx.strokeStyle='#d88791';ctx.lineWidth=8;ctx.beginPath();ctx.arc(cx-58,headY+165,13,.2,2.8);ctx.arc(cx+58,headY+165,13,.2,2.8);ctx.stroke();}
+   // Accessories
+   ctx.strokeStyle=line;ctx.fillStyle='#f5d76e';ctx.lineWidth=7;
+   if(accessory==='glasses'){
+     ctx.beginPath();ctx.roundRect(cx-82,eyeY-18,68,48,12);ctx.roundRect(cx+14,eyeY-18,68,48,12);ctx.moveTo(cx-14,eyeY+3);ctx.lineTo(cx+14,eyeY+3);ctx.stroke();
+   } else if(accessory==='hat'){
+     ctx.fillStyle=hair;ctx.beginPath();ctx.ellipse(cx,headY+3,120,28,0,0,Math.PI*2);ctx.fill();ctx.stroke();ctx.fillRect(cx-75,headY-55,150,58);ctx.strokeRect(cx-75,headY-55,150,58);
+   } else if(accessory==='earrings'){
+     ctx.beginPath();ctx.arc(cx-100,headY+170,9,0,Math.PI*2);ctx.arc(cx+100,headY+170,9,0,Math.PI*2);ctx.stroke();ctx.beginPath();ctx.moveTo(cx-100,headY+178);ctx.lineTo(cx-100,headY+205);ctx.moveTo(cx+100,headY+178);ctx.lineTo(cx+100,headY+205);ctx.stroke();
+   } else if(accessory==='sword'){
+     ctx.strokeStyle='#aeb8ce';ctx.lineWidth=13;ctx.beginPath();ctx.moveTo(cx+205,top+210);ctx.lineTo(cx+255,top+390);ctx.stroke();ctx.strokeStyle='#d5a64d';ctx.lineWidth=10;ctx.beginPath();ctx.moveTo(cx+190,top+315);ctx.lineTo(cx+235,top+300);ctx.stroke();
+   }
+   // Small hands
+   ctx.fillStyle=skin;ctx.beginPath();if(pose==='fighting'){ctx.arc(cx-205,top+190,19,0,Math.PI*2);ctx.arc(cx+205,top+195,19,0,Math.PI*2);}else if(pose==='running'){ctx.arc(cx-190,top+315,17,0,Math.PI*2);ctx.arc(cx+190,top+315,17,0,Math.PI*2);}else if(pose==='sitting'){ctx.arc(cx-170,top+420,17,0,Math.PI*2);ctx.arc(cx+170,top+420,17,0,Math.PI*2);}else{ctx.arc(cx-105,top+445,17,0,Math.PI*2);ctx.arc(cx+105,top+445,17,0,Math.PI*2);}ctx.fill();
+   ctx.restore();storeCurrent();updateUI();drawOnion();toast((artStyle==='manga'?'Manga':'Anime')+' character created. You can continue editing it on the canvas.');
  }
  document.getElementById('buildCharacterBtn').addEventListener('click',drawBuiltCharacter);
  document.getElementById('randomCharacterBtn').addEventListener('click',()=>{
-   ['builderHair','builderEyes','builderExpression'].forEach(id=>{
+   ['builderHair','builderEyes','builderExpression','builderBody','builderClothes','builderPose','builderAccessory'].forEach(id=>{
      const el=document.getElementById(id);el.selectedIndex=Math.floor(Math.random()*el.options.length);
    });
    const randomColor=()=> '#'+Math.floor(Math.random()*16777215).toString(16).padStart(6,'0');
@@ -227,9 +330,9 @@
  function exportCurrent(){storeCurrent();const a=document.createElement('a');a.download='animeverse-frame-'+(current+1)+'.png';a.href=canvas.toDataURL('image/png');a.click();}
  document.getElementById('exportBtn').onclick=exportCurrent;document.getElementById('downloadFramesBtn').onclick=exportCurrent;
  document.getElementById('newProjectBtn').onclick=()=>{if(confirm('Start a new project? Unsaved work in this tab will be cleared.')){frames=[blankFrame()];loadFrame(0);document.getElementById('characterName').value='';document.getElementById('characterNotes').value='';document.getElementById('projectStatus').textContent='Untitled project';toast('New project created');}};
- document.getElementById('saveBtn').onclick=()=>{storeCurrent();const data={frames,characterName:document.getElementById('characterName').value,characterNotes:document.getElementById('characterNotes').value,fps:document.getElementById('fps').value,builder:{hair:document.getElementById('builderHair').value,eyes:document.getElementById('builderEyes').value,expression:document.getElementById('builderExpression').value,skin:document.getElementById('builderSkin').value,hairColor:document.getElementById('builderHairColor').value,eyeColor:document.getElementById('builderEyeColor').value,outfit:document.getElementById('builderOutfit').value}};try{localStorage.setItem('animeverse-project',JSON.stringify(data));document.getElementById('projectStatus').textContent='Saved in this browser';toast('Project saved in this browser');}catch(err){toast('Could not save: browser storage may be full');}};
+ document.getElementById('saveBtn').onclick=()=>{storeCurrent();const data={frames,characterName:document.getElementById('characterName').value,characterNotes:document.getElementById('characterNotes').value,fps:document.getElementById('fps').value,builder:{artStyle:document.getElementById('builderArtStyle').value,hair:document.getElementById('builderHair').value,eyes:document.getElementById('builderEyes').value,expression:document.getElementById('builderExpression').value,body:document.getElementById('builderBody').value,clothes:document.getElementById('builderClothes').value,pose:document.getElementById('builderPose').value,accessory:document.getElementById('builderAccessory').value,skin:document.getElementById('builderSkin').value,hairColor:document.getElementById('builderHairColor').value,eyeColor:document.getElementById('builderEyeColor').value,outfit:document.getElementById('builderOutfit').value}};try{localStorage.setItem('animeverse-project',JSON.stringify(data));document.getElementById('projectStatus').textContent='Saved in this browser';toast('Project saved in this browser');}catch(err){toast('Could not save: browser storage may be full');}};
  function loadSaved(){try{const raw=localStorage.getItem('animeverse-project');if(!raw)return;const d=JSON.parse(raw);if(d.frames?.length){frames=d.frames;document.getElementById('characterName').value=d.characterName||'';document.getElementById('characterNotes').value=d.characterNotes||'';document.getElementById('fps').value=d.fps||8;
-      if(d.builder){document.getElementById('builderHair').value=d.builder.hair||'long';document.getElementById('builderEyes').value=d.builder.eyes||'large';document.getElementById('builderExpression').value=d.builder.expression||'smile';document.getElementById('builderSkin').value=d.builder.skin||'#f2c6a5';document.getElementById('builderHairColor').value=d.builder.hairColor||'#30213f';document.getElementById('builderEyeColor').value=d.builder.eyeColor||'#55a6e8';document.getElementById('builderOutfit').value=d.builder.outfit||'#8b70dc';}
+      if(d.builder){document.getElementById('builderArtStyle').value=d.builder.artStyle||'anime';document.getElementById('builderHair').value=d.builder.hair||'long';document.getElementById('builderEyes').value=d.builder.eyes||'large';document.getElementById('builderExpression').value=d.builder.expression||'smile';document.getElementById('builderBody').value=d.builder.body||'average';document.getElementById('builderClothes').value=d.builder.clothes||'casual';document.getElementById('builderPose').value=d.builder.pose||'standing';document.getElementById('builderAccessory').value=d.builder.accessory||'none';document.getElementById('builderSkin').value=d.builder.skin||'#f2c6a5';document.getElementById('builderHairColor').value=d.builder.hairColor||'#30213f';document.getElementById('builderEyeColor').value=d.builder.eyeColor||'#55a6e8';document.getElementById('builderOutfit').value=d.builder.outfit||'#8b70dc';}
       loadFrame(0);document.getElementById('projectStatus').textContent='Saved project loaded';}}catch(e){}}
  document.getElementById('playBtn').onclick=()=>{if(playing){clearInterval(playTimer);playing=false;document.getElementById('playBtn').textContent='▶ Play';storeCurrent();return;}storeCurrent();if(frames.length<2){toast('Add another frame to preview animation');return;}playing=true;document.getElementById('playBtn').textContent='Ⅱ Stop';let idx=current;playTimer=setInterval(()=>{idx=(idx+1)%frames.length;loadFrame(idx);},1000/Math.max(1,Math.min(24,+document.getElementById('fps').value||8)));};
  loadSaved();if(!frames[0].data)frames[0].data=snapshot();updateUI();
